@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AY+ StepCy</string>
+    <string name="channel_tracking">Step tracking status</string>
+    <string name="widget_description">Today\'s steps and goal</string>
+</resources>
