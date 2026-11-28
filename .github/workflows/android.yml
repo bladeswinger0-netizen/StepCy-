@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,11 +26,43 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest assembleDebug --stacktrace
 
-      - name: Verify Room schema
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AYPlusStepCy-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Verify Room v1 schema
         run: |
-          echo "===== GENERATED ROOM SCHEMAS ====="
-          find app/schemas -type f -name '*.json'
-          test -n "$(find app/schemas -type f -name '*.json' -print -quit)"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          files = sorted(Path("app/schemas").rglob("*.json"))
+          if not files:
+              raise SystemExit("Room schema export is missing: no JSON files found.")
+
+          matches = []
+          for path in files:
+              schema = json.loads(path.read_text(encoding="utf-8"))
+              database = schema.get("database", {})
+              if database.get("version") == 1:
+                  tables = {entity.get("tableName") for entity in database.get("entities", [])}
+                  expected = {"daily_activity", "sensor_checkpoint", "data_gap"}
+                  if expected.issubset(tables):
+                      matches.append((path, tables))
+
+          if not matches:
+              raise SystemExit(
+                  "No version-1 schema found with all expected tables "
+                  "(daily_activity, sensor_checkpoint, data_gap)."
+              )
+
+          path, tables = matches[0]
+          print(f"Verified Room v1 schema: {path}")
+          print("Tables: " + ", ".join(sorted(tables)))
+          PY
 
       - name: Upload Room schema
         uses: actions/upload-artifact@v4
@@ -35,9 +70,3 @@ jobs:
           name: StepCy-Room-Schema-v1
           path: app/schemas/**/*.json
           if-no-files-found: error
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: AYPlusStepCy-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
