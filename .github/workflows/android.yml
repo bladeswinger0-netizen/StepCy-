@@ -21,6 +21,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Prepare clean Room schema output
+        run: |
+          rm -rf app/schemas
+          mkdir -p app/schemas
+
       - name: Test and build
         run: |
           chmod +x gradlew
@@ -39,6 +44,9 @@ jobs:
           import json
           from pathlib import Path
 
+          expected_path = Path("app/schemas/com.ayplus.stepcy.data.local.StepCyDatabase/1.json")
+          if not expected_path.is_file():
+              raise SystemExit(f"Room compiler did not regenerate the expected schema: {expected_path}")
           files = sorted(Path("app/schemas").rglob("*.json"))
           if not files:
               raise SystemExit("Room schema export is missing: no JSON files found.")
@@ -60,8 +68,13 @@ jobs:
               )
 
           path, tables = matches[0]
+          if path != expected_path:
+              raise SystemExit(f"Unexpected Room schema path: {path}")
           print(f"Verified Room v1 schema: {path}")
           print("Tables: " + ", ".join(sorted(tables)))
+          PY
+
+          git diff --exit-code -- app/schemas
           PY
 
       - name: Upload Room schema
