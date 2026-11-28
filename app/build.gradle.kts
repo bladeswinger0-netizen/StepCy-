@@ -5,6 +5,13 @@ import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
 
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
 /**
  * Declares the Room schema directory to Gradle so KSP cache keys and outputs
  * correctly account for the exported schema JSON files.
@@ -16,30 +23,6 @@ class RoomSchemaArgProvider(
 ) : CommandLineArgumentProvider {
     override fun asArguments(): Iterable<String> =
         listOf("room.schemaLocation=${schemaDir.path}")
-}
-
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-}
-
-
-class RoomSchemaArgProvider(
-    @get:InputDirectory
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    val schemaDir: File,
-) : CommandLineArgumentProvider {
-    override fun asArguments(): Iterable<String> =
-        listOf("room.schemaLocation=${schemaDir.path}")
-}
-
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 val roomSchemaDir = layout.projectDirectory.dir("schemas").asFile.apply { mkdirs() }
