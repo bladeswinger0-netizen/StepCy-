@@ -75,7 +75,6 @@ jobs:
           PY
 
           git diff --exit-code -- app/schemas
-          PY
 
       - name: Upload Room schema
         uses: actions/upload-artifact@v4
