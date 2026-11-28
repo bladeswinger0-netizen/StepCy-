@@ -14,6 +14,7 @@ import com.ayplus.stepcy.domain.usecase.Export
 import com.ayplus.stepcy.widget.StepWidget
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,8 +56,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 stream.use { it.write(text.toByteArray()) }
             }
             "Export saved."
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            "Export failed: ${e.message}"
+            "Export failed: ${e.message ?: "Unknown error"}"
         }
     }
 
@@ -81,8 +84,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 val contents = Backup.parse(bytes.toString("UTF-8"))
                 contents to Backup.plan(contents, container.repository.allDays(), DatePolicy.today(container.clock))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            message.value = "Nothing was restored: ${e.message}"
+            message.value = "Nothing was restored: ${e.message ?: "Unknown error"}"
         }
     }
 
@@ -92,8 +97,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         message.value = try {
             container.repository.restore(plan, contents.gaps, replaceDiffering)
             "Backup restored."
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            "Restore failed, nothing changed: ${e.message}"
+            "Restore failed, nothing changed: ${e.message ?: "Unknown error"}"
         }
     }
 
@@ -102,11 +109,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun deleteAll() = edit {
-        container.tracking.disable()
-        container.repository.deleteAll()
-        preferences.clear()
-        StepWidget.render(container.context, null, UserSettings.DEFAULT_GOAL)
         message.value = null
+        try {
+            container.tracking.disable()
+            container.repository.deleteAll()
+            preferences.clear()
+            StepWidget.render(container.context, null, UserSettings.DEFAULT_GOAL)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            message.value = "Could not delete all data: ${e.message ?: "Unknown error"}"
+        }
     }
 
     private fun edit(block: suspend CoroutineScope.() -> Unit) {
