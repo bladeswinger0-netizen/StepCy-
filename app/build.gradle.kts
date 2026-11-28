@@ -1,4 +1,22 @@
+import org.gradle.process.CommandLineArgumentProvider
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.io.File
+
+/**
+ * Declares the Room schema directory to Gradle so KSP cache keys and outputs
+ * correctly account for the exported schema JSON files.
+ */
+class RoomSchemaArgProvider(
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    val schemaDir: File,
+) : CommandLineArgumentProvider {
+    override fun asArguments(): Iterable<String> =
+        listOf("room.schemaLocation=${schemaDir.path}")
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -6,6 +24,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+val roomSchemaDir = layout.projectDirectory.dir("schemas").asFile.apply { mkdirs() }
 
 android {
     namespace = "com.ayplus.stepcy"
@@ -45,8 +65,8 @@ kotlin {
 }
 
 ksp {
-    // Exported schemas are the baseline for future migration tests. Commit them.
-    arg("room.schemaLocation", "$projectDir/schemas")
+    // Gradle tracks the schema directory so cache hits cannot omit Room JSON exports.
+    arg(RoomSchemaArgProvider(roomSchemaDir))
 }
 
 dependencies {
